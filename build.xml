@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!-- 
+  Build script for MW_EWIRSIPatterns_Study
+  MotiveWave Study/Indicator build and deployment
+  
+  Targets:
+    - clean:      Remove all generated files
+    - clean_dev:  Remove Extensions/dev directory
+    - compile:    Compile Java sources
+    - deploy:     Deploy classes to MotiveWave Extensions/dev
+    - jar:        Create distributable JAR file
+    - deploy_jar: Deploy JAR to MotiveWave Extensions/lib
+-->
+<project name="MW_EWIRSIPatterns_Study" default="deploy" basedir=".">
+    
+    <!-- MotiveWave Extensions directory (platform-independent) -->
+    <property name="ext.dir" value="${user.home}/MotiveWave Extensions"/>
+    <property name="dev.dir" value="${ext.dir}/dev"/>
+    
+    <!-- Project directories -->
+    <property name="src.dir" value="src"/>
+    <property name="build.dir" value="build"/>
+    <property name="classes.dir" value="${build.dir}/classes"/>
+    <property name="jar.dir" value="${build.dir}/jar"/>
+    
+    <!-- Shared library directory (at workspace root) -->
+    <property name="lib.dir" value="../lib"/>
+    
+    <!-- JAR file name for distribution -->
+    <property name="jar.name" value="ewi-rsi-patterns"/>
+    
+    <!-- Classpath includes all JARs from shared lib directory -->
+    <path id="classpath">
+        <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        <pathelement path="${classes.dir}"/>
+    </path>
+    
+    <!-- Clean: Remove all generated files -->
+    <target name="clean" description="Remove all generated files">
+        <delete dir="${build.dir}"/>
+    </target>
+    
+    <!-- Clean Dev: Remove Extensions/dev directory -->
+    <target name="clean_dev" description="Remove Extensions/dev directory">
+        <delete dir="${dev.dir}"/>
+        <echo message="Cleaned ${dev.dir}"/>
+    </target>
+    
+    <!-- Compile: Compile Java sources -->
+    <target name="compile" depends="clean" description="Compile Java sources">
+        <mkdir dir="${classes.dir}"/>
+        <javac includeantruntime="false" 
+               srcdir="${src.dir}" 
+               destdir="${classes.dir}" 
+               debug="true" 
+               debuglevel="lines,source">
+            <classpath refid="classpath"/>
+        </javac>
+    </target>
+    
+    <!-- Deploy: Copy classes to MotiveWave Extensions/dev -->
+    <target name="deploy" depends="compile" description="Deploy to MotiveWave Extensions">
+        <!-- Clear and recreate dev directory -->
+        <delete dir="${dev.dir}"/>
+        <mkdir dir="${dev.dir}"/>
+        
+        <!-- Copy compiled classes and properties files -->
+        <copy todir="${dev.dir}" overwrite="true">
+            <fileset dir="${classes.dir}" includes="**/*.class"/>
+            <fileset dir="${src.dir}" includes="**/*.properties"/>
+        </copy>
+        
+        <!-- Signal MotiveWave to reload extensions -->
+        <touch file="${ext.dir}/.last_updated"/>
+        
+        <echo message="Deployed EWI RSI V-Patterns to ${dev.dir}"/>
+    </target>
+    
+    <!-- JAR: Create distributable JAR file -->
+    <target name="jar" depends="compile" description="Create JAR file">
+        <mkdir dir="${jar.dir}"/>
+        
+        <!-- Create manifest file -->
+        <manifest file="${build.dir}/MANIFEST.MF">
+            <attribute name="Built-By" value="${user.name}"/>
+            <attribute name="Implementation-Title" value="EWI RSI V-Patterns Study"/>
+            <attribute name="Implementation-Version" value="1.0"/>
+        </manifest>
+        
+        <jar destfile="${jar.dir}/${jar.name}.jar" 
+             manifest="${build.dir}/MANIFEST.MF" 
+             level="9">
+            <fileset dir="${classes.dir}" includes="**/*.class"/>
+            <fileset dir="${src.dir}" includes="**/*.properties"/>
+        </jar>
+        
+        <echo message="Created ${jar.dir}/${jar.name}.jar"/>
+    </target>
+    
+    <!-- Deploy JAR: Deploy JAR to MotiveWave Extensions/lib -->
+    <target name="deploy_jar" depends="jar" description="Deploy JAR to MotiveWave Extensions">
+        <mkdir dir="${ext.dir}/lib"/>
+        <copy file="${jar.dir}/${jar.name}.jar" todir="${ext.dir}/lib" overwrite="true"/>
+        
+        <!-- Signal MotiveWave to reload extensions -->
+        <touch file="${ext.dir}/.last_updated"/>
+        
+        <echo message="Deployed JAR to ${ext.dir}/lib"/>
+    </target>
+    
+</project>
+

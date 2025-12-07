@@ -1,0 +1,20 @@
+# Build directories
+build/
+*.class
+
+# IDE files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Ant generated files
+.last_updated
+
+# Compiled files
+*.jar
+!lib/*.jar
+
+# Logs
+*.log
+
